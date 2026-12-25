@@ -114,19 +114,9 @@
   }
 
   async function loadWinners() {
-    const { data, error } = await db.from("giftora_wins").select("created_at,user_id,gift_id,event_id").order("created_at",{ascending:false}).limit(20);
+    const { data, error } = await db.from("giftora_public_winner_feed").select("username,gift_title,event_name,created_at").order("created_at",{ascending:false}).limit(20);
     if (error) throw error;
-    const wins = data || [];
-    const ids = [...new Set(wins.map(w=>w.user_id).filter(Boolean))];
-    const gifts = [...new Set(wins.map(w=>w.gift_id).filter(Boolean))];
-    const [p,g] = await Promise.all([
-      ids.length ? db.from("giftora_profiles").select("user_id,display_name").in("user_id",ids) : Promise.resolve({data:[]}),
-      gifts.length ? db.from("giftora_gifts").select("id,title").in("id",gifts) : Promise.resolve({data:[]})
-    ]);
-    if (p.error) throw p.error; if (g.error) throw g.error;
-    const names = Object.fromEntries((p.data||[]).map(x=>[x.user_id,x.display_name]));
-    const titles = Object.fromEntries((g.data||[]).map(x=>[x.id,x.title]));
-    $("g-winners").innerHTML = wins.map(w=>'<div class="g-card"><strong>'+esc(names[w.user_id] || "Giftora player")+'</strong><div class="g-muted">Won: '+esc(titles[w.gift_id] || "Gift")+' · '+fmt(w.created_at)+'</div></div>').join("") || '<div class="g-muted">No winners recorded yet.</div>';
+    $("g-winners").innerHTML = (data || []).map(w=>'<div class="g-card"><strong>'+esc(w.username || "Giftora player")+'</strong><div class="g-muted">Won: '+esc(w.gift_title || "Gift")+' · '+esc(w.event_name || "Giftora event")+' · '+fmt(w.created_at)+'</div></div>').join("") || '<div class="g-muted">No winners recorded yet.</div>';
   }
 
   $("g-share").addEventListener("click", async () => {
