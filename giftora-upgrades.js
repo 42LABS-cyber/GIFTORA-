@@ -122,15 +122,19 @@
   $("g-share").addEventListener("click", async () => {
     if (!user) return status("Please sign in first.", true);
     const shareUrl = location.origin + location.pathname + (profile?.referral_code ? "?ref="+encodeURIComponent(profile.referral_code) : "");
+    const shareText = "Join me on Giftora and try your luck at winning gifts! " + shareUrl;
     try {
-      const { data, error } = await db.rpc("giftora_claim_share_points");
+      if (navigator.share) await navigator.share({title:"Giftora",text:shareText,url:shareUrl});
+      else if (navigator.clipboard) await navigator.clipboard.writeText(shareText);
+      else throw new Error("Sharing is not available in this browser.");
+      const { error } = await db.rpc("giftora_claim_share_points");
       if (error) throw error;
-      const text = "Join me on Giftora and try your luck at winning gifts! " + shareUrl;
-      if (navigator.share) await navigator.share({title:"Giftora",text,url:shareUrl}).catch(()=>{});
-      else if (navigator.clipboard) await navigator.clipboard.writeText(text);
-      status("5 spin points awarded. Share your referral link!");
+      status("5 spin points awarded. Your referral link is ready to share!");
       await refreshPoints();
-    } catch (e) { status(e.message || "Could not award sharing points.", true); }
+    } catch (e) {
+      if (e.name === "AbortError") return status("Sharing cancelled. No points were claimed.");
+      status(e.message || "Could not complete the share reward.", true);
+    }
   });
 
   $("g-claim").addEventListener("click", async () => {
